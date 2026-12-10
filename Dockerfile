@@ -2,8 +2,9 @@ FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV DISPLAY=:1
-ENV SCREEN_RESOLUTION=1280x720x24
-ENV LOW_MEM=false
+ENV SCREEN_RESOLUTION=1024x600x16
+ENV LOW_MEM=true
+ENV START_URL=https://example.com
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb \
@@ -18,12 +19,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     && rm -rf /var/lib/apt/lists/*
 
-# Redirect root / to auto-connecting noVNC client
+# Redirect / straight to auto-connecting, auto-scaling noVNC client
 RUN printf '<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=/vnc.html?autoconnect=true&resize=scale"></head><body></body></html>\n' > /usr/share/novnc/index.html
 
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
 
-EXPOSE 6080
+EXPOSE 10000
 
 CMD ["/start.sh"]
