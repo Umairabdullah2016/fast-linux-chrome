@@ -1,17 +1,16 @@
 #!/bin/sh
 set -e
 
-# Clean up stale X11 locks on container restart
 rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
 
 # Start virtual X11 display
-Xvfb :1 -screen 0 "${SCREEN_RESOLUTION:-1280x720x24}" -ac +extension GLX +render -noreset &
+Xvfb :1 -screen 0 "${SCREEN_RESOLUTION:-1024x600x16}" -ac +extension GLX +render -noreset &
 sleep 1
 
 # Start lightweight Openbox window manager
 openbox &
 
-# Configure VNC authentication (set VNC_PASSWORD env var in cloud dashboard)
+# Optional VNC password (set VNC_PASSWORD in Render Environment tab)
 if [ -n "$VNC_PASSWORD" ]; then
     mkdir -p /root/.vnc
     x11vnc -storepasswd "$VNC_PASSWORD" /root/.vnc/passwd
@@ -20,20 +19,19 @@ else
     VNC_AUTH="-nopw"
 fi
 
-# Start VNC server bound only to localhost (exposed safely through websockify)
+# Start VNC server on localhost:5900
 x11vnc -display :1 $VNC_AUTH -listen 127.0.0.1 -rfbport 5900 -shared -forever -noxdamage &
 
-# Start noVNC web proxy on dynamic cloud $PORT (defaults to 6080 locally)
-websockify --web=/usr/share/novnc/ "0.0.0.0:${PORT:-6080}" localhost:5900 &
+# Bind websockify to Render's dynamic $PORT (Render sets PORT, commonly 10000)
+websockify --web=/usr/share/novnc/ "0.0.0.0:${PORT:-10000}" localhost:5900 &
 sleep 1
 
-# Optional low-RAM flags for 512 MB free-tier containers (set LOW_MEM=true)
+# Low-RAM Chromium flags for Render's 512 MB free instance
 EXTRA_CHROME_FLAGS=""
-if [ "$LOW_MEM" = "true" ]; then
-    EXTRA_CHROME_FLAGS="--renderer-process-limit=1 --no-zygote --disable-extensions --disable-background-networking"
+if [ "${LOW_MEM:-true}" = "true" ]; then
+    EXTRA_CHROME_FLAGS="--renderer-process-limit=1 --no-zygote --disable-extensions --disable-background-networking --js-flags=--max-old-space-size=128"
 fi
 
-# Launch Chromium
 chromium \
   --no-sandbox \
   --disable-dev-shm-usage \
