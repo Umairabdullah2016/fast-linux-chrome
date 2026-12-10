@@ -1,45 +1,16 @@
-#!/bin/sh
+#!/bin/bash
 set -e
 
-rm -f /tmp/.X1-lock /tmp/.X11-unix/X1
+mkdir -p /run/dbus
+dbus-daemon --system --fork || true
 
-# Start virtual X11 display
-Xvfb :1 -screen 0 "${SCREEN_RESOLUTION:-1024x600x16}" -ac +extension GLX +render -noreset &
+Xvfb :1 -screen 0 1280x720x24 +extension GLX +render -noreset &
 sleep 1
 
-# Start lightweight Openbox window manager
+eval $(dbus-launch --sh-syntax)
 openbox &
+x11vnc -display :1 -forever -shared -rfbport 5900 -nopw &
+websockify --web=/usr/share/novnc 6080 localhost:5900 &
 
-# Optional VNC password (set VNC_PASSWORD in Render Environment tab)
-if [ -n "$VNC_PASSWORD" ]; then
-    mkdir -p /root/.vnc
-    x11vnc -storepasswd "$VNC_PASSWORD" /root/.vnc/passwd
-    VNC_AUTH="-rfbauth /root/.vnc/passwd"
-else
-    VNC_AUTH="-nopw"
-fi
-
-# Start VNC server on localhost:5900
-x11vnc -display :1 $VNC_AUTH -listen 127.0.0.1 -rfbport 5900 -shared -forever -noxdamage &
-
-# Bind websockify to Render's dynamic $PORT (Render sets PORT, commonly 10000)
-websockify --web=/usr/share/novnc/ "0.0.0.0:${PORT:-10000}" localhost:5900 &
-sleep 1
-
-# Low-RAM Chromium flags for Render's 512 MB free instance
-EXTRA_CHROME_FLAGS=""
-if [ "${LOW_MEM:-true}" = "true" ]; then
-    EXTRA_CHROME_FLAGS="--renderer-process-limit=1 --no-zygote --disable-extensions --disable-background-networking --js-flags=--max-old-space-size=128"
-fi
-
-chromium \
-  --no-sandbox \
-  --disable-dev-shm-usage \
-  --disable-gpu \
-  --start-maximized \
-  --no-first-run \
-  --disable-default-apps \
-  $EXTRA_CHROME_FLAGS \
-  "${START_URL:-https://example.com}" &
-
-wait
+# Launch Sober (will prompt to download/install the Roblox APK on first run)
+flatpak run org.vinegarhq.Sober
