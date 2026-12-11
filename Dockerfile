@@ -6,9 +6,13 @@ ENV PORT=6080
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb openbox x11vnc novnc websockify \
-    dbus-x11 mesa-vulkan-drivers libgl1-mesa-dri \
+    dbus dbus-x11 x11-utils mesa-vulkan-drivers libgl1-mesa-dri \
     ca-certificates curl gnupg procps lxterminal \
     && rm -rf /var/lib/apt/lists/*
+
+# Populate /etc/machine-id so Chrome does not report an empty machine-id
+RUN rm -f /etc/machine-id \
+    && systemd-machine-id-setup --commit || dbus-uuidgen --ensure=/etc/machine-id
 
 # Install Google Chrome from Google's official apt repository
 RUN install -m 0755 -d /etc/apt/keyrings \
