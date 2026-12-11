@@ -2,6 +2,7 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV DISPLAY=:1
+ENV PORT=6080
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xvfb openbox x11vnc novnc websockify \
