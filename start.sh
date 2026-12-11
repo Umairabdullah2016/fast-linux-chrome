@@ -12,5 +12,11 @@ openbox &
 x11vnc -display :1 -forever -shared -rfbport 5900 -nopw &
 websockify --web=/usr/share/novnc 6080 localhost:5900 &
 
-# Launch Sober (will prompt to download/install the Roblox APK on first run)
-flatpak run org.vinegarhq.Sober
+# Launch Google Chrome with container-safe flags so it doesn't crash on Render's sandbox/shared memory
+exec google-chrome \
+  --no-sandbox \
+  --disable-setuid-sandbox \
+  --disable-dev-shm-usage \
+  --user-data-dir=/tmp/chrome-profile \
+  --start-maximized \
+  about:blank
